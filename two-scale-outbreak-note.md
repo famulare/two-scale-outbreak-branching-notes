@@ -12,6 +12,14 @@ output:
 
 ---
 
+## 2026-05-28 correction status
+
+This note is retained as an original draft, but its strongest threshold claim is superseded by `critique-2026-05-28.md` and the revised `two-scale-branching.R` script. The corrected script computes exact Reed-Frost household final-size distributions and distinguishes actual branching-process `R` from a homogeneous-reference `R`.
+
+The revised conclusion is narrower: at fixed actual branching-process mean, household structure and household transmissibility heterogeneity can substantially reduce major-outbreak probability relative to a single-scale Poisson benchmark, but they do not create a true zero-survival region for a one-type Galton-Watson process with actual `R > 1`.
+
+---
+
 ## 1. Motivation and problem setup
 
 A persistent tension in epidemic modeling is that simple models often predict outbreaks to be much more likely than what we observe in practice. Even when estimated reproduction numbers suggest supercritical dynamics, many introductions fail to establish.
@@ -49,7 +57,7 @@ The novelty here is not the structure itself, but the explicit focus on **outbre
 Each individual has:
 
 * $H$ household contacts (household size $H+1$),
-* $K-H$ extra-household contacts.
+* an expected $K-H$ extra-household contacts under the Poisson global-contact approximation used in the script.
 
 Transmission probabilities:
 
@@ -60,7 +68,7 @@ Households are assumed small and fixed; the population is large.
 
 Within a household, transmission follows a **finite Reed–Frost model** on a complete graph. Importantly, household final sizes are computed *exactly*, not approximated by branching processes.
 
-At the population level, early spread between households is approximated by a **Galton–Watson (GW) branching process**, where the branching unit is the household, not the individual.
+At the population level, early spread between households is approximated by a **Galton–Watson (GW) branching process**, where the branching unit is the household, not the individual. Conditional on household final size $S$, extra-household infections are modeled as Poisson with mean $(K-H)p_0 S$.
 
 ---
 
@@ -129,9 +137,9 @@ This model implicitly assumes:
 
 * independent individual transmissions,
 * no clustering,
-* minimal variance for a given mean $R$.
+* Poisson offspring with mean $R$.
 
-It therefore maximizes outbreak probability among models with the same growth rate.
+It is a homogeneous mass-action benchmark, not a global extremal bound. Models with lower offspring variance than Poisson can have higher outbreak probability at the same mean.
 
 ---
 
@@ -142,12 +150,12 @@ $$
 q = \mathbb{E}\left[e^{-S (K-H)p_0 (1-q)}\right].
 $$
 
-Even when $R$ is held fixed:
+In the corrected numerical comparison, with actual $R$ held fixed:
 
-* outbreak probability is **strictly lower** than in the single-scale model,
+* outbreak probability is lower than in the single-scale Poisson benchmark,
 * the difference is largest near threshold.
 
-This is the first Jensen effect: clustering shifts mass toward many small failed lineages and a few large successful ones.
+This is the first scale-structure effect: clustering shifts mass toward many small failed lineages and a few large successful ones.
 
 (See *Figure 1: Outbreak probability vs $R$* for an example comparison with $K=100$ total contacts, $H=9$ household contacts, 
 and $f_hg=30$ such that household edge weights are 30 times extra-household weights.)
@@ -164,11 +172,11 @@ To represent real-world variability in household conditions (crowding, ventilati
 $$
 p_h \sim \text{Beta}(\alpha,\beta),
 $$
-rescaled to a fixed mean $\mathbb{E}[p_h]$.
+rescaled toward a target mean $\mathbb{E}[p_h]$ and then clipped at one.
 
 Within a household, all edges share the same $p_h$; heterogeneity is across households, not within them.
 
-This adds variance *without changing the mean household transmissibility*.
+The script recalibrates $p_0$ after this mixture is constructed, so the comparison is matched on actual household-level $R$. When clipping occurs, the realized mean household transmissibility can be slightly below the pre-clipping target.
 
 ---
 
@@ -179,7 +187,7 @@ $$
 q = \mathbb{E}_{p_h}\left[\mathbb{E}\left(e^{-S(p_h)(K-H)p_0(1-q)} \mid p_h\right)\right].
 $$
 
-The result is a **second suppression** of outbreak probability:
+In the plotted parameterization, the result is a **second suppression** of outbreak probability:
 $$
 P_{\text{single}}
 >
@@ -188,24 +196,24 @@ P_{\text{two-scale}}
 P_{\text{two-scale + heterogeneity}}.
 $$
 
-Crucially, this occurs **without changing $R$**.
+Crucially, this comparison is made after recalibrating to the same actual household-level $R$.
 
 ---
 
-### 5.3 Zero-probability region above threshold
+### 5.3 No zero-probability region above the actual threshold
 
-A striking consequence is that, under strong heterogeneity, there exists a region where:
+A one-type Galton-Watson process with nonnegative integer offspring and actual mean $R > 1$ has positive survival probability unless the offspring distribution is degenerate at one. Therefore the corrected model does **not** support a region where:
 $$
 R > 1 \quad \text{but} \quad P(\text{outbreak}) = 0.
 $$
 
-Interpretation:
+The useful interpretation is narrower:
 
-* the *mean* household reproduction exceeds one,
-* but most households are effectively subcritical,
-* rare highly transmissible households are insufficient to guarantee invasion.
+* household clustering and household heterogeneity can strongly suppress outbreak probability near threshold;
+* a reproduction number computed under a homogeneous reference model can mislabel the actual branching mean of a heterogeneous model;
+* calibration must match the actual offspring mean before interpreting threshold behavior.
 
-This is not a pathology of the model; it is a direct consequence of compounding variance.
+The old zero-probability claim is therefore treated as a calibration and final-size-computation artifact, not as a property of the corrected process.
 
 ---
 
@@ -282,11 +290,11 @@ To introduce heterogeneity within the household scale while keeping the model tr
 $$
 p_h^{(i)} \sim \text{Beta}(\alpha,\beta),
 $$
-and all within-household edges in that household share this value. The distribution is rescaled so that
+and all within-household edges in that household share this value. The distribution is rescaled toward a target mean
 $$
-\mathbb{E}[p_h^{(i)}] = \bar p_h = f_{hg} p_0,
+\bar p_h = f_{hg} p_0,
 $$
-ensuring that comparisons isolate the effect of variance rather than changes in mean transmissibility.
+then clipped to keep probabilities in $[0,1]$. The realized mean can differ slightly from $\bar p_h$ when clipping occurs, so the script reports clipping diagnostics and recalibrates $p_0$ to match the actual household-level $R$.
 
 This assumption is a modeling convenience rather than a claim about individual-level immunity. Real within-household heterogeneity arises from many mechanisms (behavioral, environmental, immunological), but modeling those directly substantially complicates the state space without altering the qualitative conclusions.
 
@@ -299,7 +307,7 @@ $$
 P(S = k) = \mathbb{E}_{p_h}\left[P(S = k \mid p_h)\right].
 $$
 
-Because the extinction probability depends on $\mathbb{E}[e^{-S\lambda(1-q)}]$ and $e^{-x}$ is convex, added variance in $p_h$ (and hence in $S$) **strictly increases extinction probability at fixed $R$**. This compounds the suppression already induced by household clustering.
+Because the extinction probability depends on the full offspring generating function, added household-scale variation can increase extinction probability at fixed actual $R$ in this model family. The comparison should be read as a calibrated numerical result for this generative model, not as a universal theorem for all offspring distributions with the same mean.
 
 (See *Figure 3: example household edge weight distribution*.)
 
@@ -320,5 +328,3 @@ Because the extinction probability depends on $\mathbb{E}[e^{-S\lambda(1-q)}]$ a
 6. Andersson & Britton, *Heterogeneity in epidemic models* [(J. Appl. Prob.)](https://www.cambridge.org/core/journals/journal-of-applied-probability/article/abs/heterogeneity-in-epidemic-models-and-its-effect-on-the-spread-of-infection/61297CB5FD9C86A15E408A5D95CA80F1)
 
 7. Reed–Frost model overview [(Wikipedia)](https://en.wikipedia.org/wiki/Reed%E2%80%93Frost_model) :contentReference[oaicite:1]{index=1}
-
-
